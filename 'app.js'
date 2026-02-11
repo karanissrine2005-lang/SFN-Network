@@ -146,4 +146,5 @@ togglePassword.addEventListener('click', () => {
     passwordInput.setAttribute('type', type);
     togglePassword.textContent = type === 'password' ? '👁️' : '🔒';
 });
+
 `
