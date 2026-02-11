@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFN Network Mining</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK Links -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- صفحة تسجيل الدخول -->
+        <div id="login-page" class="page">
+            <div class="login-card">
+                <h1>SFN Network</h1>
+                <p>سجل دخولك لبدء التعدين</p>
+                <input type="email" id="email" placeholder="البريد الإلكتروني">
+                <div class="password-container" style="position: relative; width: 100%;">
+                    <input type="password" id="password" placeholder="كلمة المرور" style="width: 100%;">
+                    <span id="togglePassword" style="position: absolute; left: 10px; top: 20px; cursor: pointer; color: black;">👁️</span>
+                </div>
+                <button id="loginBtn" style="width: 100%; margin-top: 20px;">دخول</button>
+            </div>
+        </div>
+
+        <!-- لوحة التحكم (مخفية حتى يتم الدخول) -->
+        <div id="dashboard-page" class="page" style="display:none;">
+            <div class="header" style="display: flex; justify-content: space-between; padding: 10px;">
+                <span>SFN NETWORK</span>
+                <button id="logoutBtn" onclick="location.reload()" style="background: red; color: white; border: none; padding: 5px 10px; border-radius: 5px;">خروج</button>
+            </div>
+            
+            <div class="balance-card">
+                <p>FIREBASE BALANCE</p>
+                <h2 id="balance">0.000 <small>SFN</small></h2>
+                <div id="walletDisplay" class="wallet-box" style="display:none; color: #00f2ff; margin-top:10px; font-size:12px;">
+                    Address: <span id="userWallet"></span>
+                </div>
+            </div>
+
+            <div class="mining-section" style="text-align:center; margin-top:30px;">
+                <img src="https://cdn-icons-png.flaticon.com/512/2585/2585161.png" style="width:120px;" class="coin-logo">
+                <h3 id="miningStatus">MINING INACTIVE</h3>
+                <div class="timer-box">
+                    <p>TIME REMAINING</p>
+                    <h1 id="timer" style="font-size:3rem; color:#00f2ff; margin: 10px 0;">24:00:00</h1>
+                </div>
+                <button id="startMiningBtn" class="btn-mine">START MINING</button>
+            </div>
+
+            <div style="text-align:center; margin-top:20px;">
+                <button id="connectWallet" class="btn-meta">Connect MetaMask</button>
+            </div>
+        </div>
+    </div>
+    <!-- استدعاء ملف البرمجة -->
+    <script src="app.js"></script>
+</body>
+</html>
