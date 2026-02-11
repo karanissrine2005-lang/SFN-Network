@@ -1,0 +1,149 @@
+`javascript
+// 1. إعدادات Firebase الخاصة بك
+const firebaseConfig = {
+  apiKey: "AIzaSyB3xW9lTdIQ_L_Ufbqs71u5sw0US43Vy7U",
+  authDomain: "saifaincoin-d88d0.firebaseapp.com",
+  projectId: "saifaincoin-d88d0",
+  storageBucket: "saifaincoin-d88d0.firebasestorage.app",
+  messagingSenderId: "687704322050",
+  appId: "1:687704322050:web:66b6f65b59a14b0eb6b71b",
+  measurementId: "G-22P360ZJMC"
+};
+
+// تهيئة Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// 2. تعريف عناصر الواجهة
+const loginPage = document.getElementById('login-page');
+const dashboardPage = document.getElementById('dashboard-page');
+const loginBtn = document.getElementById('loginBtn');
+const balanceEl = document.getElementById('balance');
+const timerEl = document.getElementById('timer');
+const startMiningBtn = document.getElementById('startMiningBtn');
+const connectWalletBtn = document.getElementById('connectWallet');
+const userWalletSpan = document.getElementById('userWallet');
+const walletDisplay = document.getElementById('walletDisplay');
+const togglePassword = document.getElementById('togglePassword');
+const passwordInput = document.getElementById('password');
+
+let currentUser = null;
+let miningInterval = null;
+
+// 3. نظام تسجيل الدخول
+loginBtn.addEventListener('click', () => {
+    const email = document.getElementById('email').value;
+    const password = passwordInput.value;
+
+    if(!email || !password) return alert("يرجى إدخال البيانات");
+
+    auth.signInWithEmailAndPassword(email, password)
+        .then((userCredential) => {
+            currentUser = userCredential.user;
+            showDashboard();
+        })
+        .catch((error) => alert("خطأ: " + error.message));
+});
+
+function showDashboard() {
+    loginPage.style.display = 'none';
+    dashboardPage.style.display = 'block';
+    loadUserData();
+}
+
+// 4. تحميل بيانات المستخدم والمؤقت من السيرفر
+function loadUserData() {
+    const userDoc = db.collection('users').doc(currentUser.uid);
+    
+    userDoc.onSnapshot((doc) => {
+        if (doc.exists) {
+            const data = doc.data();
+            balanceEl.innerText = `${data.balance ? data.balance.toFixed(3) : "0.000"} SFN`;
+            
+            // إذا كان هناك تعدين جاري، استكمل العداد
+            if (data.miningStartTime) {
+                startCountdown(data.miningStartTime);
+                startMiningBtn.disabled = true;
+                startMiningBtn.innerText = "MINING ACTIVE...";
+            }
+        } else {
+            // إنشاء مستخدم جديد في قاعدة البيانات
+            userDoc.set({ balance: 0, miningStartTime: null });
+        }
+    });
+}
+
+// 5. بدء التعدين وحفظ الوقت
+startMiningBtn.addEventListener('click', () => {
+    const startTime = Date.now();
+    db.collection('users').doc(currentUser.uid).update({
+        miningStartTime: startTime
+    }).then(() => {
+        startCountdown(startTime);
+    });
+});
+
+function startCountdown(startTime) {
+    if (miningInterval) clearInterval(miningInterval);
+
+    miningInterval = setInterval(() => {
+        const now = Date.now();
+        const diff = now - startTime;
+        const duration = 24 * 60 * 60 * 1000; // 24 ساعة بالملي ثانية
+        const remaining = duration - diff;
+
+        if (remaining <= 0) {
+            clearInterval(miningInterval);
+            finishMining();
+        } else {
+            const hours = Math.floor(remaining / 3600000);
+            const minutes = Math.floor((remaining % 3600000) / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            timerEl.innerText = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }, 1000);
+}
+
+function finishMining() {
+    const userDoc = db.collection('users').doc(currentUser.uid);
+userDoc.get().then(doc => {
+        const currentBalance = doc.data().balance || 0;
+        userDoc.update({
+            balance: currentBalance + 5.0, // إضافة 5 عملات
+            miningStartTime: null
+        });
+        alert("انتهى التعدين! حصلت على 5 SFN");
+        timerEl.innerText = "24:00:00";
+        startMiningBtn.disabled = false;
+        startMiningBtn.innerText = "START MINING";
+    });
+}
+
+// 6. ربط MetaMask
+connectWalletBtn.addEventListener('click', async () => {
+    if (window.ethereum) {
+        try {
+            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            const account = accounts[0];
+            userWalletSpan.innerText = account;
+            walletDisplay.style.display = 'block';
+            connectWalletBtn.innerText = "Connected ✅";
+            
+            db.collection('users').doc(currentUser.uid).update({ walletAddress: account });
+        } catch (error) {
+            alert("فشل الاتصال بميتاماسك");
+        }
+    } else {
+        alert("يرجى فتح المتصفح من داخل تطبيق MetaMask أو تثبيت الإضافة!");
+    }
+});
+
+// 7. إظهار/إخفاء كلمة المرور
+togglePassword.addEventListener('click', () => {
+    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    passwordInput.setAttribute('type', type);
+    togglePassword.textContent = type === 'password' ? '👁️' : '🔒';
+});
+`
